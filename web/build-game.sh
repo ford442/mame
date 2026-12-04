@@ -55,6 +55,8 @@ COMMON_FLAGS=(
     "USE_QTDEBUG=0"
     "NOWERROR=1"
     "USE_BGFX=0"
+    "DEBUG=0"
+    "SEPARATE_BIN=0"
     "SOURCES=${SOURCES}"
 )
 
@@ -66,7 +68,8 @@ echo "--- [STEP 1] Generating Project Files ---"
 make "-j${CORES}" "${COMMON_FLAGS[@]}" REGENIE=1 generate
 
 echo "--- [STEP 2] Compiling MAME for Web ---"
-rm -f -- "${OUTPUT_JS}" "${OUTPUT_BASE}.wasm" "${OUTPUT_BASE}.data"
+# The generated makefile tracks an HTML target even though -o selects JavaScript.
+rm -f -- "${SUBTARGET//-/_}.html" "${OUTPUT_JS}" "${OUTPUT_BASE}.wasm" "${OUTPUT_BASE}.data"
 emmake make "-j${CORES}" "${COMMON_FLAGS[@]}" REGENIE=0 "LDFLAGS=${WEB_LDFLAGS}"
 
 for extension in js wasm; do
