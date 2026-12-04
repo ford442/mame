@@ -42,14 +42,35 @@ This will create optimized production files in the `dist/` directory.
 
 ### Building MAME for Web
 
-To compile MAME for the web using Emscripten:
+Install and activate an Emscripten SDK, and place the game's ROM under
+`roms/` as specified by its [game profile](games/README.md). Build the web
+application first (webpack cleans `dist/`), selecting the same game, then
+compile MAME:
 
 ```bash
-# From the MAME root directory
-emmake make SUBTARGET=pacmantest SOURCES=src/mame/pacman/pacman.cpp
+cd web
+npm run build -- --env game=gng
+npm run build:game -- gng
+# Or: npm run build -- --env game=snowbros
+#     npm run build:game -- snowbros
 ```
 
-The compiled MAME JavaScript and WebAssembly files should be placed in the `web/dist/` directory alongside the built web application.
+The build validates the profile and ROM before compilation, then copies the
+profile's JavaScript output and its matching `.wasm` and optional `.data` files
+to `web/dist/`. Run the MAME build again after any webpack production build.
+
+The script defaults to this checkout as `MAME_DIR`, a sibling `emsdk` directory,
+and all available CPU cores. Set `WORKSPACE` to change the parent directory
+containing `mame` and `emsdk`, or override `MAME_DIR`, `EMSDK_ENV` (the path to
+`emsdk_env.sh`), and `CORES` individually. For example:
+
+```bash
+WORKSPACE=/content/build_space CORES=8 npm run build:game -- gng
+```
+
+`build.sh`, `build_snowbros.sh`, and `../scripts/build_wasm.sh` are deprecated
+compatibility wrappers. The latter now runs both build steps and writes to
+`web/dist/` instead of `public/`.
 
 ### File Structure
 
