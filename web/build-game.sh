@@ -62,7 +62,7 @@ COMMON_FLAGS=(
 
 printf -v ROM_ARG '%q' "${ROM_PATH}@${EMBED_PATH}"
 printf -v OUTPUT_ARG '%q' "${MAME_DIR}/${OUTPUT_JS}"
-WEB_LDFLAGS="-sASYNCIFY -sFORCE_FILESYSTEM=1 --embed-file ${ROM_ARG} -o ${OUTPUT_ARG}"
+WEB_LDFLAGS="-sASYNCIFY -sLEGACY_GL_EMULATION=1 -sFORCE_FILESYSTEM=1 --embed-file ${ROM_ARG} -o ${OUTPUT_ARG}"
 
 echo "--- [STEP 1] Generating Project Files ---"
 make "-j${CORES}" "${COMMON_FLAGS[@]}" REGENIE=1 generate
