@@ -4,7 +4,7 @@ const HtmlWebpackPlugin = require('html-webpack-plugin');
 const { loadGameProfile } = require('./scripts/validate-game-profile');
 
 module.exports = (env = {}) => {
-  const profile = loadGameProfile(env.game || process.env.GAME_ID || 'gng');
+  const profile = loadGameProfile(env.game || process.env.GAME || process.env.GAME_ID || 'gng');
 
   return {
     entry: './src/index.tsx',

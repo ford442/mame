@@ -49,10 +49,13 @@ compile MAME:
 
 ```bash
 cd web
-npm run build -- --env game=gng
+GAME=gng npm run build
 npm run build:game -- gng
-# Or: npm run build -- --env game=snowbros
+# Or: GAME=snowbros npm run build
 #     npm run build:game -- snowbros
+
+# Dev server for any profile
+GAME=snowbros npm run dev
 ```
 
 The build validates the profile and ROM before compilation, then copies the
