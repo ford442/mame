@@ -48,8 +48,8 @@ npm run validate-profiles
 node scripts/validate-game-profile.js gng
 ```
 
-Build the web app for GNG with `npm run build`, or for Snow Bros with
-`npm run build-snowbros`. The MAME build scripts accept the profile ID:
+Select the profile for the web app with `GAME=<id>` (default `gng`), e.g.
+`GAME=snowbros npm run build` or `GAME=snowbros npm run dev`. The MAME build scripts accept the profile ID:
 
 ```bash
 npm run build:game -- gng
