@@ -52,8 +52,9 @@ Build the web app for GNG with `npm run build`, or for Snow Bros with
 `npm run build-snowbros`. The MAME build scripts accept the profile ID:
 
 ```bash
-./build.sh gng
-./build.sh snowbros
+npm run build:game -- gng
+npm run build:game -- snowbros
 ```
 
-`build_snowbros.sh` remains as a compatibility wrapper for `build.sh snowbros`.
+See the [web README](../README.md#building-mame-for-web) for build setup and
+configuration.
