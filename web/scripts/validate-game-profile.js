@@ -4,6 +4,16 @@ const path = require('path');
 const GAMES_DIR = path.resolve(__dirname, '..', 'games');
 const DEFAULT_MAME_ROOT = path.resolve(__dirname, '..', '..');
 
+// build.devices categories and the MAME build script tables they set
+const DEVICE_TABLES = {
+  cpus: 'CPUS',
+  sounds: 'SOUNDS',
+  videos: 'VIDEOS',
+  machines: 'MACHINES',
+  buses: 'BUSES',
+  formats: 'FORMATS',
+};
+
 function assertString(value, name, pattern) {
   if (typeof value !== 'string' || value.length === 0 || (pattern && !pattern.test(value))) {
     throw new Error(`Invalid or missing ${name}`);
@@ -73,6 +83,10 @@ function validateGameProfile(profile, profileId, mameRoot = DEFAULT_MAME_ROOT) {
     throw new Error('Missing build configuration');
   }
   assertString(profile.build.subtarget, 'build.subtarget', /^[a-z0-9_-]+$/);
+  // The generated subtarget must not replace one of MAME's own definitions.
+  if (!/[_-]web$/.test(profile.build.subtarget)) {
+    throw new Error('build.subtarget must end in "_web" or "-web"');
+  }
   assertString(profile.build.outputJs, 'build.outputJs', /^[a-zA-Z0-9._-]+\.js$/);
   if (!Array.isArray(profile.build.sources) || profile.build.sources.length === 0) {
     throw new Error('build.sources must contain at least one source path');
@@ -89,6 +103,22 @@ function validateGameProfile(profile, profileId, mameRoot = DEFAULT_MAME_ROOT) {
   const driverPattern = new RegExp(`\\bGAME\\s*\\(\\s*\\d{4}\\s*,\\s*${profile.driver}\\s*,`);
   if (!sourcePaths.some(sourcePath => driverPattern.test(fs.readFileSync(sourcePath, 'utf8')))) {
     throw new Error(`Driver "${profile.driver}" is not registered in the listed source files`);
+  }
+
+  if (profile.build.devices !== undefined) {
+    const devices = profile.build.devices;
+    if (!devices || typeof devices !== 'object' || Array.isArray(devices)) {
+      throw new Error('build.devices must be an object');
+    }
+    for (const [category, names] of Object.entries(devices)) {
+      if (!Object.hasOwn(DEVICE_TABLES, category)) {
+        throw new Error(`Unknown build.devices category "${category}"`);
+      }
+      if (!Array.isArray(names)) {
+        throw new Error(`build.devices.${category} must be an array`);
+      }
+      names.forEach(name => assertString(name, `build.devices.${category} entry`, /^[A-Za-z0-9_]+$/));
+    }
   }
 
   if (!profile.ui || typeof profile.ui !== 'object') {
@@ -130,4 +160,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { loadGameProfile, validateGameProfile };
+module.exports = { DEVICE_TABLES, GAMES_DIR, DEFAULT_MAME_ROOT, loadGameProfile, validateGameProfile };

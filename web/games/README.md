@@ -33,9 +33,11 @@ when building the web app or MAME.
 - `title` is shown in the web app; `driver` is passed to MAME at startup.
 - `rom.file` is relative to the repository's `roms/` directory, and
   `rom.embedPath` is its absolute path in Emscripten's virtual filesystem.
-- `build.subtarget` is the MAME web subtarget, `build.sources` contains source
+- `build.subtarget` is the MAME web subtarget and must end in `_web`, `build.sources` contains source
   paths relative to the repository root, and `build.outputJs` is the generated
   MAME JavaScript filename loaded by the app.
+- `build.devices` is optional and overrides the detected
+  [device flags](#device-flags).
 - `ui.aspectRatio` is written as `width:height`. Each control provides its
   visible `label`, MAME key, and initial browser key.
 
@@ -55,6 +57,57 @@ Select the profile for the web app with `GAME=<id>` (default `gng`), e.g.
 npm run build:game -- gng
 npm run build:game -- snowbros
 ```
+
+## Subtarget generation
+
+MAME needs a subtarget definition listing the devices and source files to
+compile. It is generated from the profile, so a new game does not need any
+hand-written Lua. `build:game` runs the generator on every build; it can also be
+run from the repository root (Node.js and Python 3 are required):
+
+```bash
+./web/scripts/generate-subtarget.sh gng
+```
+
+This writes two files, which should be committed with the profile:
+
+- `scripts/target/mame/<subtarget>.lua` - device flags and driver project
+- `src/mame/<subtarget>.flt` - the driver sources to register
+
+The subtarget can then be built directly:
+
+```bash
+emmake make SUBTARGET=gng_web OSD=sdl3
+```
+
+Do not also pass `SOURCES=`; MAME ignores the subtarget files when it is set.
+
+### Device flags
+
+The generator uses MAME's `scripts/build/makedep.py` to follow the `#include`s
+of `build.sources`. That finds the CPU, sound, video, machine, bus and format
+flags, as well as companion files such as `snowbros_v.cpp`. If a driver needs a
+source file that is not found this way, add it to `build.sources`.
+
+To set flags explicitly, add a `build.devices` block. Its categories are `cpus`,
+`sounds`, `videos`, `machines`, `buses` and `formats`. A listed category
+replaces everything detected for that category; the others are still detected.
+Names are the keys used in `scripts/src/*.lua`, and unknown names are rejected.
+
+```json
+"devices": {
+  "cpus": ["M6809", "Z80"],
+  "sounds": ["YM2203"]
+}
+```
+
+### Overrides
+
+If a game needs a custom definition, check in `web/games/<id>.lua.override`. It
+is copied to `scripts/target/mame/<subtarget>.lua` unchanged in place of the
+generated Lua (`build.devices` is then ignored), and must define
+`createProjects_mame_<subtarget>` and `linkProjects_mame_<subtarget>`. The
+`.flt` file is still generated from `build.sources`.
 
 See the [web README](../README.md#building-mame-for-web) for build setup and
 configuration.

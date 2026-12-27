@@ -24,12 +24,11 @@ fi
 MAME_DIR="$(cd -- "${MAME_DIR}" && pwd)"
 
 PROFILE_JSON="$(node "${SCRIPT_DIR}/scripts/validate-game-profile.js" "$1" "${MAME_DIR}" --json)"
-mapfile -t PROFILE_VALUES < <(node -e 'const p = JSON.parse(process.argv[1]); console.log(p.build.subtarget); console.log(p.build.sources.join(",")); console.log(p.rom.file); console.log(p.rom.embedPath); console.log(p.build.outputJs);' "${PROFILE_JSON}")
+mapfile -t PROFILE_VALUES < <(node -e 'const p = JSON.parse(process.argv[1]); console.log(p.build.subtarget); console.log(p.rom.file); console.log(p.rom.embedPath); console.log(p.build.outputJs);' "${PROFILE_JSON}")
 SUBTARGET="${PROFILE_VALUES[0]}"
-SOURCES="${PROFILE_VALUES[1]}"
-ROM_PATH="${MAME_DIR}/roms/${PROFILE_VALUES[2]}"
-EMBED_PATH="${PROFILE_VALUES[3]}"
-OUTPUT_JS="${PROFILE_VALUES[4]}"
+ROM_PATH="${MAME_DIR}/roms/${PROFILE_VALUES[1]}"
+EMBED_PATH="${PROFILE_VALUES[2]}"
+OUTPUT_JS="${PROFILE_VALUES[3]}"
 OUTPUT_BASE="${OUTPUT_JS%.js}"
 
 if [ ! -f "${EMSDK_ENV}" ]; then
@@ -48,6 +47,8 @@ fi
 source "${EMSDK_ENV}"
 cd "${MAME_DIR}"
 
+# SOURCES must stay unset, otherwise MAME ignores the generated subtarget.
+unset SOURCES SOURCEFILTER
 COMMON_FLAGS=(
     "SUBTARGET=${SUBTARGET}"
     "OSD=sdl3"
@@ -57,7 +58,6 @@ COMMON_FLAGS=(
     "USE_BGFX=0"
     "DEBUG=0"
     "SEPARATE_BIN=0"
-    "SOURCES=${SOURCES}"
 )
 
 printf -v ROM_ARG '%q' "${ROM_PATH}@${EMBED_PATH}"
@@ -65,11 +65,12 @@ printf -v OUTPUT_ARG '%q' "${MAME_DIR}/${OUTPUT_JS}"
 WEB_LDFLAGS="-sASYNCIFY -sLEGACY_GL_EMULATION=1 -sFORCE_FILESYSTEM=1 --embed-file ${ROM_ARG} -o ${OUTPUT_ARG}"
 
 echo "--- [STEP 1] Generating Project Files ---"
+"${SCRIPT_DIR}/scripts/generate-subtarget.sh" "$1" "${MAME_DIR}"
 make "-j${CORES}" "${COMMON_FLAGS[@]}" REGENIE=1 generate
 
 echo "--- [STEP 2] Compiling MAME for Web ---"
 # The generated makefile tracks an HTML target even though -o selects JavaScript.
-rm -f -- "${SUBTARGET//-/_}.html" "${OUTPUT_JS}" "${OUTPUT_BASE}.wasm" "${OUTPUT_BASE}.data"
+rm -f -- "mame${SUBTARGET//-/_}.html" "${OUTPUT_JS}" "${OUTPUT_BASE}.wasm" "${OUTPUT_BASE}.data"
 emmake make "-j${CORES}" "${COMMON_FLAGS[@]}" REGENIE=0 "LDFLAGS=${WEB_LDFLAGS}"
 
 for extension in js wasm; do
