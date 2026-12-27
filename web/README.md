@@ -58,7 +58,8 @@ npm run build:game -- gng
 GAME=snowbros npm run dev
 ```
 
-The build validates the profile and ROM before compilation, then copies the
+The build validates the profile and ROM, [generates the MAME
+subtarget](games/README.md#subtarget-generation), compiles it, then copies the
 profile's JavaScript output and its matching `.wasm` and optional `.data` files
 to `web/dist/`. Run the MAME build again after any webpack production build.
 
