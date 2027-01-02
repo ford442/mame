@@ -1,0 +1,35 @@
+# Example workflow: builds the web app for several game profiles.
+# Copy to .github/workflows/ to enable it. See ../ADDING_A_GAME.md.
+name: Build web games
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [gng, snowbros]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 6.0.2
+
+      - name: Build
+        run: |
+          # build-all.sh looks for a sibling emsdk directory unless told otherwise.
+          export EMSDK_ENV="$EMSDK/emsdk_env.sh"
+          ./web/scripts/build-all.sh ${{ matrix.game }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-${{ matrix.game }}
+          path: web/dist/

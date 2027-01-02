@@ -42,6 +42,8 @@ declare global {
 const CONTROLS = GAME_PROFILE.ui.controls;
 const [ASPECT_WIDTH, ASPECT_HEIGHT] = GAME_PROFILE.ui.aspectRatio.split(':').map(Number);
 
+const keyName = (key?: string) => (key === ' ' ? 'Space' : key || '...');
+
 const App = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const scriptRef = useRef<HTMLScriptElement | null>(null);
@@ -140,6 +142,8 @@ const App = () => {
             GAME_PROFILE.driver,
             '-rompath', '/roms',
             '-window',
+            // The web build has no OpenGL renderer; use SDL's.
+            '-video', 'accel',
             '-verbose',
             '-skip_gameinfo',
             '-samplerate', '48000',
@@ -259,7 +263,7 @@ const App = () => {
                                     className={`key-button ${listeningFor === control.mameKey ? 'listening' : ''}`}
                                     onClick={() => setListeningFor(control.mameKey)}
                                 >
-                                    {listeningFor === control.mameKey ? 'Press any key...' : userKeys[control.mameKey] || '...'}
+                                    {listeningFor === control.mameKey ? 'Press any key...' : keyName(userKeys[control.mameKey])}
                                 </button>
                             </div>
                         ))}

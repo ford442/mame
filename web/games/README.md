@@ -4,6 +4,9 @@ Each web game is defined by a JSON file in this directory. The profile ID is
 the filename without the `.json` extension and is used to select the profile
 when building the web app or MAME.
 
+To add a game, `./web/scripts/new-game.sh <driver>` creates its profile; see
+[Adding a game](../ADDING_A_GAME.md).
+
 ## Profile format
 
 ```json

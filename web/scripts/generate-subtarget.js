@@ -92,7 +92,8 @@ function writeIfChanged(filePath, content) {
 }
 
 function generateSubtarget(profileId, mameRoot = DEFAULT_MAME_ROOT) {
-  const profile = loadGameProfile(profileId, mameRoot);
+  // Only the sources matter here, so this works before the ROM is in place.
+  const profile = loadGameProfile(profileId, mameRoot, { requireRom: false });
   // The makefile replaces hyphens before looking up the subtarget.
   const subtarget = profile.build.subtarget.replace(/-/g, '_');
 
