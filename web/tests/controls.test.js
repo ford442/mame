@@ -76,6 +76,14 @@ test('a taken key is released from other MAME inputs', () => {
   assert.equal(sequences(buildControllerConfig(bindings, { 2: 1 })).P2_BUTTON1, 'JOYCODE_1_BUTTON1');
 });
 
+test('a taken key is released from unlisted player 1 buttons', () => {
+  const bindings = { ...defaultBindings(loadControls('snowbros')), P1_BUTTON1: 'Space' };
+  const result = sequences(buildControllerConfig(bindings));
+  assert.equal(result.P1_BUTTON1, 'KEYCODE_SPACE');
+  assert.equal(result.P1_BUTTON3, 'NONE');
+  assert.equal(result.P1_BUTTON4, 'KEYCODE_LSHIFT');
+});
+
 test('a profile can list player 2 controls itself', () => {
   const result = sequences(buildControllerConfig({ P1_BUTTON1: 'KeyK', P2_BUTTON1: 'Numpad0' }));
   assert.equal(result.P2_BUTTON1, 'KEYCODE_0PAD');

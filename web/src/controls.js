@@ -51,6 +51,21 @@ const PORT_PATTERN = /^(?:P([12])_(JOYSTICK_(?:UP|DOWN|LEFT|RIGHT)|BUTTON(?:[1-9
 // MAME's default keys (src/emu/inpttype.ipp) for inputs the profile may not list.
 // They give way when the user binds the same key to something else.
 const MAME_DEFAULT_KEYS = {
+  P1_JOYSTICK_UP: 'ArrowUp',
+  P1_JOYSTICK_DOWN: 'ArrowDown',
+  P1_JOYSTICK_LEFT: 'ArrowLeft',
+  P1_JOYSTICK_RIGHT: 'ArrowRight',
+  P1_BUTTON1: 'ControlLeft',
+  P1_BUTTON2: 'AltLeft',
+  P1_BUTTON3: 'Space',
+  P1_BUTTON4: 'ShiftLeft',
+  P1_BUTTON5: 'KeyZ',
+  P1_BUTTON6: 'KeyX',
+  P1_BUTTON7: 'KeyC',
+  P1_BUTTON8: 'KeyV',
+  P1_BUTTON9: 'KeyB',
+  P1_BUTTON10: 'KeyN',
+  P1_BUTTON11: 'KeyM',
   P2_JOYSTICK_UP: 'KeyR',
   P2_JOYSTICK_DOWN: 'KeyF',
   P2_JOYSTICK_LEFT: 'KeyD',
