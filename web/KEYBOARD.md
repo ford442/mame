@@ -53,8 +53,8 @@ Other indexes are ignored. The left stick and D-pad move, the face buttons are
 buttons 1 to 4, Start starts and Select/Back inserts a coin.
 
 Press a button on each gamepad **before** starting the game. Browsers hide gamepads
-until then, and MAME only looks for them at startup. A gamepad that was ready at
-the start can be unplugged and reconnected.
+until then, and MAME only looks for them at startup. If a gamepad disconnects during
+the game, reload the page to use it again.
 
 **Controller Setup** shows what the browser receives from each gamepad. It does not
 send anything to MAME.

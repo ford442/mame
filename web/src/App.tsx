@@ -248,6 +248,19 @@ const App = () => {
     return () => window.removeEventListener('keydown', handler);
   }, [listeningFor, bindings]);
 
+  // SDL reads the keys itself but leaves some browser defaults, such as Space scrolling the page.
+  useEffect(() => {
+    if (!isReady) return;
+
+    const keys = new Set(Object.values(bindings));
+    const handler = (e: KeyboardEvent) => {
+      if (keys.has(e.code)) e.preventDefault();
+    };
+
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [isReady, bindings]);
+
   const handleResetControls = () => {
     const defaults = defaultBindings(CONTROLS);
     setBindings(defaults);
