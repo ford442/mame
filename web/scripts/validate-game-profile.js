@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { parseDriverDeclaration } = require('./mame-driver');
 
 const GAMES_DIR = path.resolve(__dirname, '..', 'games');
 const DEFAULT_MAME_ROOT = path.resolve(__dirname, '..', '..');
@@ -36,7 +37,7 @@ function resolveInside(root, relativePath, name) {
   return resolved;
 }
 
-function loadGameProfile(profileId, mameRoot = DEFAULT_MAME_ROOT) {
+function loadGameProfile(profileId, mameRoot = DEFAULT_MAME_ROOT, options = {}) {
   assertString(profileId, 'profile ID', /^[a-z0-9_-]+$/);
   const profilePath = path.join(GAMES_DIR, `${profileId}.json`);
   if (!fs.existsSync(profilePath)) {
@@ -53,11 +54,11 @@ function loadGameProfile(profileId, mameRoot = DEFAULT_MAME_ROOT) {
   if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
     throw new Error('Profile must be a JSON object');
   }
-  validateGameProfile(profile, profileId, mameRoot);
+  validateGameProfile(profile, profileId, mameRoot, options);
   return profile;
 }
 
-function validateGameProfile(profile, profileId, mameRoot = DEFAULT_MAME_ROOT) {
+function validateGameProfile(profile, profileId, mameRoot = DEFAULT_MAME_ROOT, { requireRom = true } = {}) {
   assertString(profile.id, 'id', /^[a-z0-9_-]+$/);
   if (profile.id !== profileId) {
     throw new Error(`Profile id "${profile.id}" does not match "${profileId}"`);
@@ -75,7 +76,7 @@ function validateGameProfile(profile, profileId, mameRoot = DEFAULT_MAME_ROOT) {
   }
   const romRoot = path.join(path.resolve(mameRoot), 'roms');
   const romPath = resolveInside(romRoot, profile.rom.file, 'rom.file');
-  if (!fs.existsSync(romPath) || !fs.statSync(romPath).isFile()) {
+  if (requireRom && (!fs.existsSync(romPath) || !fs.statSync(romPath).isFile())) {
     throw new Error(`ROM file not found: ${romPath}`);
   }
 
@@ -100,8 +101,7 @@ function validateGameProfile(profile, profileId, mameRoot = DEFAULT_MAME_ROOT) {
     }
     return sourcePath;
   });
-  const driverPattern = new RegExp(`\\bGAME\\s*\\(\\s*\\d{4}\\s*,\\s*${profile.driver}\\s*,`);
-  if (!sourcePaths.some(sourcePath => driverPattern.test(fs.readFileSync(sourcePath, 'utf8')))) {
+  if (!sourcePaths.some(sourcePath => parseDriverDeclaration(fs.readFileSync(sourcePath, 'utf8'), profile.driver))) {
     throw new Error(`Driver "${profile.driver}" is not registered in the listed source files`);
   }
 

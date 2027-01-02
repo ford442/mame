@@ -1,5 +1,8 @@
 # MAME Web Application Integration Guide
 
+> To add a game and build it, follow [Adding a game](ADDING_A_GAME.md) instead.
+> The manual build steps below predate game profiles.
+
 This guide explains how to build and deploy the custom MAME web application instead of using the default Emscripten HTML output.
 
 ## Overview

@@ -42,17 +42,24 @@ This will create optimized production files in the `dist/` directory.
 
 ### Building MAME for Web
 
-Install and activate an Emscripten SDK, and place the game's ROM under
-`roms/` as specified by its [game profile](games/README.md). Build the web
-application first (webpack cleans `dist/`), selecting the same game, then
-compile MAME:
+**To add a new game, follow [Adding a game](ADDING_A_GAME.md).**
+
+Install and activate Emscripten 6.0.2 with its SDK, and place the game's ROM under
+`roms/` as specified by its [game profile](games/README.md). Then build the web
+app and MAME into `web/dist/` with one command, from the repository root:
+
+```bash
+./web/scripts/build-all.sh gng
+# Or: ./web/scripts/build-all.sh snowbros
+```
+
+The two halves can also be run separately. Build the web application first
+(webpack cleans `dist/`), selecting the same game, then compile MAME:
 
 ```bash
 cd web
 GAME=gng npm run build
 npm run build:game -- gng
-# Or: GAME=snowbros npm run build
-#     npm run build:game -- snowbros
 
 # Dev server for any profile
 GAME=snowbros npm run dev
@@ -106,11 +113,11 @@ The application includes a keyboard handler that maps browser keyboard events to
 - Customization guide
 
 **Default controls for Ghosts n Goblins:**
-- Movement: W/A/S/D or Arrow Keys
+- Movement: W/A/S/D
 - Attack: K
 - Jump: L
-- Start: 5
-- Coin: 1
+- Start: 1
+- Coin: 5
 
 ### Custom HTML Template
 
