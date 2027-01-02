@@ -26,7 +26,7 @@ To add a game, `./web/scripts/new-game.sh <driver>` creates its profile; see
   "ui": {
     "aspectRatio": "4:3",
     "controls": [
-      { "label": "Up", "mameKey": "ArrowUp", "defaultKey": "ArrowUp" }
+      { "label": "Up", "port": "P1_JOYSTICK_UP", "defaultKey": "ArrowUp" }
     ]
   }
 }
@@ -41,10 +41,14 @@ To add a game, `./web/scripts/new-game.sh <driver>` creates its profile; see
   MAME JavaScript filename loaded by the app.
 - `build.devices` is optional and overrides the detected
   [device flags](#device-flags).
-- `ui.aspectRatio` is written as `width:height`. Each control provides its
-  visible `label`, MAME key, and initial browser key.
+- `ui.aspectRatio` is written as `width:height`.
+- `ui.controls` lists the controls. `label` is shown to the user. `port` is the MAME
+  port type: `P1_JOYSTICK_UP` (`DOWN`, `LEFT`, `RIGHT`), `P1_BUTTON1` to
+  `P1_BUTTON16`, the same for `P2_`, or `START1`, `START2`, `COIN1` and `COIN2`.
+  `defaultKey` is the initial key as a `KeyboardEvent.code`, such as `KeyK`, `Digit1`
+  or `Space`. Ports and keys must not repeat. See [Controls](../KEYBOARD.md).
 
-The validator checks the profile fields, ROM and source files, and that the
+The validator checks the profile fields, controls, ROM and source files, and that the
 driver is registered in one of the listed source files:
 
 ```bash

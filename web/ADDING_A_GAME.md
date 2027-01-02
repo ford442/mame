@@ -103,14 +103,15 @@ presets use MAME's default player 1 keys:
 | `neogeo` | A: Left Ctrl, B: Left Alt, C: Space, D: Left Shift | arrows, Start: 1, Coin: 5 |
 
 Remove buttons the game does not have (Pac-Man has none, so delete Attack and
-Jump). For a game with more buttons, add entries to `ui.controls`. MAME's defaults for
-buttons 3 to 6 are Space, Left Shift, Z and X; write them as `" "`, `"Shift"`,
-`"z"` and `"x"`.
+Jump). For a game with more buttons, add entries to `ui.controls`, for example:
 
-**Keep MAME's default keys for now.** The browser's key presses reach MAME
-directly, and remapping in the web app does not change what MAME reads
-([issue #25](https://github.com/ford442/mame/issues/25)). Putting other keys in
-the profile only makes the on-screen list wrong.
+```json
+{ "label": "Special", "port": "P1_BUTTON3", "defaultKey": "Space" }
+```
+
+You can change `defaultKey` to any key listed in `KEY_TOKENS` in
+[`src/controls.js`](src/controls.js), and players can remap the keys in the app.
+See [Controls](KEYBOARD.md) for player 2 and gamepads.
 
 `new-game.sh` sets `ui.aspectRatio` to `3:4` for games with a vertical screen and
 `4:3` otherwise.
@@ -164,11 +165,8 @@ The list starts with `gng`, the parent set. Further down, `gnga`, `gngb`,
 It stops because `web/games/gng.json` already exists. That file differs from a
 freshly generated one only in its controls and title spacing.
 
-**Controls.** This repository's copy of `src/mame/capcom/gng.cpp` changes player
-1 to W/A/S/D, K and L, replacing MAME's default keys. That is why `gng.json`
-lists K and L. (It still lists the arrows for movement, but only W/A/S/D move.)
-This change is specific to this driver: do not copy those keys into other
-profiles.
+**Controls.** `gng.json` uses K and L for Attack and Jump instead of Left Ctrl and
+Left Alt.
 
 **Build.**
 
@@ -186,9 +184,7 @@ revision the zip contains:
 ./web/scripts/new-game.sh gngt --rom gng.zip
 ```
 
-`gngt` uses the same driver source, so it has the W/A/S/D, K and L keys too.
-Copy the `ui.controls` block from `web/games/gng.json` into
-`web/games/gngt.json`, then build and play it:
+Then build and play it:
 
 ```bash
 ./web/scripts/build-all.sh gngt

@@ -16,15 +16,19 @@ const USAGE = `Usage: new-game.sh [<driver>] [options]
                       (default: neogeo for Neo Geo games, otherwise platformer)
   --force             overwrite an existing profile`;
 
-// Keys are MAME's default player 1 keys, so they work without any remapping.
-const control = (label, key) => ({ label, mameKey: key, defaultKey: key });
-const DIRECTIONS = ['Up', 'Down', 'Left', 'Right'].map(name => control(name, `Arrow${name}`));
-const START_COIN = [control('Start', '1'), control('Coin', '5')];
-const preset = (...buttons) => [...DIRECTIONS, ...buttons, ...START_COIN];
+// The keys are MAME's player 1 defaults, as KeyboardEvent.code values.
+const control = (label, port, defaultKey) => ({ label, port, defaultKey });
+const button = (number, label) =>
+  control(label, `P1_BUTTON${number}`, ['ControlLeft', 'AltLeft', 'Space', 'ShiftLeft'][number - 1]);
+const DIRECTIONS = ['Up', 'Down', 'Left', 'Right'].map(name =>
+  control(name, `P1_JOYSTICK_${name.toUpperCase()}`, `Arrow${name}`));
+const START_COIN = [control('Start', 'START1', 'Digit1'), control('Coin', 'COIN1', 'Digit5')];
+const preset = (...labels) =>
+  [...DIRECTIONS, ...labels.map((label, index) => button(index + 1, label)), ...START_COIN];
 const PRESETS = {
-  platformer: preset(control('Attack', 'Control'), control('Jump', 'Alt')),
-  shooter: preset(control('Fire', 'Control'), control('Bomb', 'Alt')),
-  neogeo: preset(control('A', 'Control'), control('B', 'Alt'), control('C', ' '), control('D', 'Shift')),
+  platformer: preset('Attack', 'Jump'),
+  shooter: preset('Fire', 'Bomb'),
+  neogeo: preset('A', 'B', 'C', 'D'),
 };
 
 function parseArgs(args) {
@@ -112,8 +116,8 @@ function createProfile(options, info) {
 
 // JSON.stringify, but with each control on one line like the other profiles.
 function formatProfile(profile) {
-  const controls = profile.ui.controls.map(({ label, mameKey, defaultKey }) =>
-    `      { "label": ${JSON.stringify(label)}, "mameKey": ${JSON.stringify(mameKey)}, ` +
+  const controls = profile.ui.controls.map(({ label, port, defaultKey }) =>
+    `      { "label": ${JSON.stringify(label)}, "port": ${JSON.stringify(port)}, ` +
     `"defaultKey": ${JSON.stringify(defaultKey)} }`);
   const text = JSON.stringify({ ...profile, ui: { ...profile.ui, controls: [] } }, null, 2);
   return `${text.replace('"controls": []', () => `"controls": [\n${controls.join(',\n')}\n    ]`)}\n`;

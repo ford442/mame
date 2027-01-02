@@ -1,24 +1,37 @@
-import { useEffect, useRef, useState, useMemo } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './App.css';
-import KeyboardHandler, { KeyMapping } from './KeyboardHandler';
-import useGamepadInput from './hooks/useGamepadInput';
+import {
+  buildControllerConfig,
+  defaultBindings,
+  findConflict,
+  isBindableKey,
+  joystickNumbers,
+  keyLabel,
+  restoreBindings,
+} from './controls';
+import GamepadStatus from './components/GamepadStatus';
 import GamepadVisualizer from './components/GamepadVisualizer';
 
 interface MAMEModuleType {
   canvas: HTMLCanvasElement | null;
   onRuntimeInitialized?: () => void;
   arguments?: string[];
+  preRun?: (() => void)[];
+  FS?: {
+    mkdirTree: (path: string) => void;
+    writeFile: (path: string, data: string) => void;
+  };
   print?: (text: string) => void;
   printErr?: (text: string) => void;
 }
 
 interface JSMAMEType {
-  sdl_sendkeyboardkey?: (state: number, scancode: number) => void;
   soft_reset?: () => void;
   hard_reset?: () => void;
 }
 
 interface GameProfile {
+  id: string;
   title: string;
   driver: string;
   build: {
@@ -26,7 +39,7 @@ interface GameProfile {
   };
   ui: {
     aspectRatio: string;
-    controls: { label: string; mameKey: string; defaultKey: string }[];
+    controls: { label: string; port: string; defaultKey: string }[];
   };
 }
 
@@ -42,7 +55,26 @@ declare global {
 const CONTROLS = GAME_PROFILE.ui.controls;
 const [ASPECT_WIDTH, ASPECT_HEIGHT] = GAME_PROFILE.ui.aspectRatio.split(':').map(Number);
 
-const keyName = (key?: string) => (key === ' ' ? 'Space' : key || '...');
+const STORAGE_KEY = `mame-web:controls:${GAME_PROFILE.id}`;
+
+// Storage can be unavailable, for example when the browser blocks site data.
+const loadBindings = () => {
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(STORAGE_KEY);
+  } catch (e) {
+    console.warn('Could not load the saved controls', e);
+  }
+  return restoreBindings(CONTROLS, saved);
+};
+
+const saveBindings = (bindings: Record<string, string>) => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(bindings));
+  } catch (e) {
+    console.warn('Could not save the controls', e);
+  }
+};
 
 const App = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -55,29 +87,11 @@ const App = () => {
   const [error, setError] = useState<string | null>(null);
 
   // Config State
-  const [userKeys, setUserKeys] = useState<{ [mameKey: string]: string }>({});
+  const [bindings, setBindings] = useState(loadBindings);
+  const [bindingError, setBindingError] = useState<string | null>(null);
   const [listeningFor, setListeningFor] = useState<string | null>(null);
   const [startFullscreen, setStartFullscreen] = useState(false);
   const [showDebug, setShowDebug] = useState(false);
-
-  // Initialize gamepad support
-  useGamepadInput(true);
-
-  // Initialize default keys
-  useEffect(() => {
-    const defaults: { [key: string]: string } = {};
-    CONTROLS.forEach(c => defaults[c.mameKey] = c.defaultKey);
-    setUserKeys(defaults);
-  }, []);
-
-  // Compute keyMappings for KeyboardHandler (Physical -> MAME)
-  const keyMappings = useMemo(() => {
-    const map: KeyMapping = {};
-    Object.entries(userKeys).forEach(([mameKey, physicalKey]) => {
-      map[physicalKey] = mameKey;
-    });
-    return map;
-  }, [userKeys]);
 
   // Resize handler for canvas
   useEffect(() => {
@@ -141,6 +155,8 @@ const App = () => {
         arguments: [
             GAME_PROFILE.driver,
             '-rompath', '/roms',
+            '-ctrlrpath', '/ctrlr',
+            '-ctrlr', 'web',
             '-window',
             // The web build has no OpenGL renderer; use SDL's.
             '-video', 'accel',
@@ -149,6 +165,14 @@ const App = () => {
             '-samplerate', '48000',
             '-audio_latency', '1'
         ],
+        preRun: [() => {
+          // Runs just before MAME looks for gamepads, so both see the same ones.
+          const FS = window.Module.FS;
+          if (!FS) throw new Error('This MAME build does not export FS; rebuild it');
+          const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+          FS.mkdirTree('/ctrlr');
+          FS.writeFile('/ctrlr/web.cfg', buildControllerConfig(bindings, joystickNumbers(gamepads)));
+        }],
         print: (text: string) => console.log(text),
         printErr: (text: string) => console.error(text),
         onRuntimeInitialized: () => {
@@ -198,19 +222,58 @@ const App = () => {
 
     const handler = (e: KeyboardEvent) => {
       e.preventDefault();
-      // Only accept 'valid' keys (not just modifiers unless intentional, but let's allow everything for now)
-      setUserKeys(prev => ({ ...prev, [listeningFor]: e.key }));
+      if (e.code === 'Escape') {
+        setListeningFor(null);
+        setBindingError(null);
+        return;
+      }
+      if (!isBindableKey(e.code)) {
+        setBindingError(`${keyLabel(e.code) || 'That key'} cannot be used. Press another key, or Esc to cancel.`);
+        return;
+      }
+      const conflict = findConflict(bindings, listeningFor, e.code);
+      if (conflict) {
+        const label = CONTROLS.find(c => c.port === conflict)?.label;
+        setBindingError(`${keyLabel(e.code)} is already used for ${label}. Press another key, or Esc to cancel.`);
+        return;
+      }
+      const updated = { ...bindings, [listeningFor]: e.code };
+      setBindings(updated);
+      saveBindings(updated);
       setListeningFor(null);
+      setBindingError(null);
     };
 
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [listeningFor]);
+  }, [listeningFor, bindings]);
+
+  // SDL reads the keys itself but leaves some browser defaults, such as Space scrolling the page.
+  useEffect(() => {
+    if (!isReady) return;
+
+    const keys = new Set(Object.values(bindings));
+    const handler = (e: KeyboardEvent) => {
+      if (keys.has(e.code)) e.preventDefault();
+    };
+
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [isReady, bindings]);
+
+  const handleResetControls = () => {
+    const defaults = defaultBindings(CONTROLS);
+    setBindings(defaults);
+    saveBindings(defaults);
+    setListeningFor(null);
+    setBindingError(null);
+  };
 
   const handleStartGame = () => {
     if (startFullscreen && document.documentElement.requestFullscreen) {
         document.documentElement.requestFullscreen().catch(e => console.error("Fullscreen failed", e));
     }
+    setListeningFor(null);
     setGameStarted(true);
   };
 
@@ -228,7 +291,6 @@ const App = () => {
 
   return (
     <div className="app">
-      <KeyboardHandler enabled={isReady} keyMappings={keyMappings} />
       {showDebug && <GamepadVisualizer />}
       <header className="app-header">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -257,17 +319,23 @@ const App = () => {
                     <h3>Controls</h3>
                     <div className="key-grid">
                         {CONTROLS.map(control => (
-                            <div key={control.mameKey} className="key-row">
+                            <div key={control.port} className="key-row">
                                 <span className="key-label">{control.label}:</span>
                                 <button
-                                    className={`key-button ${listeningFor === control.mameKey ? 'listening' : ''}`}
-                                    onClick={() => setListeningFor(control.mameKey)}
+                                    className={`key-button ${listeningFor === control.port ? 'listening' : ''}`}
+                                    onClick={() => {
+                                        setListeningFor(control.port);
+                                        setBindingError(null);
+                                    }}
                                 >
-                                    {listeningFor === control.mameKey ? 'Press any key...' : keyName(userKeys[control.mameKey])}
+                                    {listeningFor === control.port ? 'Press any key...' : keyLabel(bindings[control.port])}
                                 </button>
                             </div>
                         ))}
                     </div>
+                    {bindingError && <p className="binding-error" role="alert">{bindingError}</p>}
+                    <button className="reset-controls" onClick={handleResetControls}>Reset to defaults</button>
+                    <GamepadStatus />
                 </div>
 
                 <div className="start-options">

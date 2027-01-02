@@ -14,14 +14,14 @@
   "ui": {
     "aspectRatio": "4:3",
     "controls": [
-      { "label": "Up", "mameKey": "ArrowUp", "defaultKey": "ArrowUp" },
-      { "label": "Down", "mameKey": "ArrowDown", "defaultKey": "ArrowDown" },
-      { "label": "Left", "mameKey": "ArrowLeft", "defaultKey": "ArrowLeft" },
-      { "label": "Right", "mameKey": "ArrowRight", "defaultKey": "ArrowRight" },
-      { "label": "Attack", "mameKey": "k", "defaultKey": "k" },
-      { "label": "Jump", "mameKey": "l", "defaultKey": "l" },
-      { "label": "Start", "mameKey": "1", "defaultKey": "1" },
-      { "label": "Coin", "mameKey": "5", "defaultKey": "5" }
+      { "label": "Up", "port": "P1_JOYSTICK_UP", "defaultKey": "ArrowUp" },
+      { "label": "Down", "port": "P1_JOYSTICK_DOWN", "defaultKey": "ArrowDown" },
+      { "label": "Left", "port": "P1_JOYSTICK_LEFT", "defaultKey": "ArrowLeft" },
+      { "label": "Right", "port": "P1_JOYSTICK_RIGHT", "defaultKey": "ArrowRight" },
+      { "label": "Attack", "port": "P1_BUTTON1", "defaultKey": "KeyK" },
+      { "label": "Jump", "port": "P1_BUTTON2", "defaultKey": "KeyL" },
+      { "label": "Start", "port": "START1", "defaultKey": "Digit1" },
+      { "label": "Coin", "port": "COIN1", "defaultKey": "Digit5" }
     ]
   }
 }
