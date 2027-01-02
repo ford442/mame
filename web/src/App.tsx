@@ -140,6 +140,8 @@ const App = () => {
             GAME_PROFILE.driver,
             '-rompath', '/roms',
             '-window',
+            // The web build has no OpenGL renderer; use SDL's.
+            '-video', 'accel',
             '-verbose',
             '-skip_gameinfo',
             '-samplerate', '48000',

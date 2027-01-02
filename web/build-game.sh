@@ -56,13 +56,16 @@ COMMON_FLAGS=(
     "USE_QTDEBUG=0"
     "NOWERROR=1"
     "USE_BGFX=0"
+    # MAME's OpenGL renderer does not draw under WebGL; without it MAME uses SDL's renderer.
+    "NO_OPENGL=1"
     "DEBUG=0"
     "SEPARATE_BIN=0"
 )
 
 printf -v ROM_ARG '%q' "${ROM_PATH}@${EMBED_PATH}"
 printf -v OUTPUT_ARG '%q' "${MAME_DIR}/${OUTPUT_JS}"
-WEB_LDFLAGS="-sASYNCIFY -sLEGACY_GL_EMULATION=1 -sFORCE_FILESYSTEM=1 --embed-file ${ROM_ARG} -o ${OUTPUT_ARG}"
+# Browsers' TextDecoder rejects resizable buffers, so keep the growable heap off them.
+WEB_LDFLAGS="-sASYNCIFY -sFORCE_FILESYSTEM=1 -sGROWABLE_ARRAYBUFFERS=0 --embed-file ${ROM_ARG} -o ${OUTPUT_ARG}"
 
 echo "--- [STEP 1] Generating Project Files ---"
 "${SCRIPT_DIR}/scripts/generate-subtarget.sh" "$1" "${MAME_DIR}"
