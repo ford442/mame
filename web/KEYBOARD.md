@@ -1,96 +1,67 @@
-# Keyboard Controls for MAME Web
+# Controls in MAME Web
 
-This document describes the keyboard integration for playing arcade games in MAME Web.
+The web app does not forward key presses itself. SDL3 reads the keyboard and
+gamepads directly, and the app tells MAME what they mean with a
+[controller file](../docs/source/advanced/ctrlr_config.rst).
 
-## Overview
+## How it works
 
-The keyboard handler maps browser keyboard events to MAME's SDL keyboard input system, allowing you to play arcade games using your keyboard.
+1. The [game profile](games/README.md) lists the controls. Each has a label, a
+   MAME port type such as `P1_BUTTON1`, and a default key.
+2. The configuration screen lets the user change the keys. Changes are saved in
+   `localStorage` under `mame-web:controls:<game id>`. A key that another control
+   already uses is rejected.
+3. When the game starts, `buildControllerConfig()` in
+   [`src/controls.js`](src/controls.js) turns the mapping into XML. The app writes
+   it to `/ctrlr/web.cfg` in Emscripten's file system and starts MAME with
+   `-ctrlrpath /ctrlr -ctrlr web`.
 
-## Implementation
+Keys are stored as
+[`KeyboardEvent.code`](https://developer.mozilla.org/en-US/docs/Web/API/UI_Events/Keyboard_event_code_values)
+values. They name the physical key, whatever the keyboard layout. `KEY_TOKENS` in
+`controls.js` lists the keys that can be used. Esc, Tab, Insert, `` ` `` and F1-F12 are
+missing on purpose, because they control MAME itself.
 
-### KeyboardHandler Component
+A controller file only changes MAME's default inputs. Drivers that set their own
+keys with `PORT_CODE` are not affected by it, so do not add `PORT_CODE` to a
+driver to change the web controls.
 
-The `KeyboardHandler.tsx` component:
-- Listens for browser `keydown` and `keyup` events
-- Converts JavaScript KeyboardEvent keys to SDL scancodes
-- Sends keyboard events to MAME via `JSMAME.sdl_sendkeyboardkey()`
+## Default keys
 
-### SDL Keyboard Events
+Ghosts 'n Goblins and Snow Bros. use:
 
-MAME uses SDL scancodes (not keycodes) for keyboard input. The handler maps common keys:
+| Action | Key |
+|--------|-----|
+| Move | Arrow keys |
+| Attack | K |
+| Jump | L |
+| Start | 1 |
+| Coin | 5 |
 
-```typescript
-// Key states
-0x80 = Key pressed/down
-0x00 = Key released/up
+Player 2 uses MAME's default keys: R/F/D/G to move, A and S for buttons 1 and 2, 2
+to start and 6 for a coin. If player 1 takes one of these keys, it stops working
+for player 2. The same goes for MAME's service coin (9) and tilt (T) keys.
 
-// Example scancodes
-SDL_SCANCODE_W = 26
-SDL_SCANCODE_A = 4
-SDL_SCANCODE_S = 22
-SDL_SCANCODE_D = 7
-SDL_SCANCODE_K = 14
-SDL_SCANCODE_L = 15
+## Gamepads
+
+| Player | Browser gamepad index |
+|--------|-----------------------|
+| 1 | 0 |
+| 2 | 2 |
+
+Other indexes are ignored. The left stick and D-pad move, the face buttons are
+buttons 1 to 4, Start starts and Select/Back inserts a coin.
+
+Press a button on each gamepad **before** starting the game. Browsers hide gamepads
+until then, and MAME only looks for them at startup. A gamepad that was ready at
+the start can be unplugged and reconnected.
+
+**Controller Setup** shows what the browser receives from each gamepad. It does not
+send anything to MAME.
+
+## Tests
+
+```bash
+cd web
+npm test
 ```
-
-## Ghosts n Goblins Controls
-
-| Action | Key | Alternative |
-|--------|-----|-------------|
-| Move Up | W | Arrow Up |
-| Move Down | S | Arrow Down |
-| Move Left | A | Arrow Left |
-| Move Right | D | Arrow Right |
-| Attack (Button 1) | K | - |
-| Jump (Button 2) | L | - |
-| Insert Coin | 1 | - |
-| Start Game | 5 | - |
-
-## Technical Details
-
-### How It Works
-
-1. **Browser Events**: The component attaches global `keydown`/`keyup` listeners
-2. **Scancode Mapping**: JavaScript key strings are mapped to SDL scancode integers
-3. **SDL Communication**: The `JSMAME.sdl_sendkeyboardkey()` function sends events to MAME
-4. **Default Prevention**: Game control keys prevent default browser behaviors (e.g., arrow key scrolling)
-
-### JSMAME Interface
-
-The MAME Emscripten build exposes keyboard functionality via:
-
-```javascript
-JSMAME.sdl_sendkeyboardkey = Module.cwrap('SDL_SendKeyboardKey', '', ['number', 'number']);
-```
-
-### TypeScript Types
-
-```typescript
-interface JSMAMEType {
-  sdl_sendkeyboardkey?: (state: number, scancode: number) => void;
-  soft_reset?: () => void;
-  hard_reset?: () => void;
-}
-```
-
-## Usage
-
-The keyboard handler is automatically enabled when MAME is ready:
-
-```tsx
-<KeyboardHandler enabled={isReady} />
-```
-
-## Customization
-
-To add support for different games or custom key mappings:
-
-1. Edit the `SDL_SCANCODES` mapping in `KeyboardHandler.tsx`
-2. Update the `shouldPreventDefault()` function to include new game keys
-3. Modify the controls display in `App.tsx`
-
-## References
-
-- [SDL2 Scancodes](https://wiki.libsdl.org/SDL2/SDL_Scancode)
-- [MAME Input System](https://docs.mamedev.org/usingmame/ui.html)
-- [Emscripten Integration](../INTEGRATION.md)

@@ -8,6 +8,7 @@
     "build:game": "./build-game.sh",
     "generate:subtarget": "./scripts/generate-subtarget.sh",
     "dev": "webpack serve --mode development --open",
+    "test": "node --test",
     "type-check": "tsc --noEmit",
     "validate-profiles": "node scripts/validate-game-profile.js gng && node scripts/validate-game-profile.js snowbros"
   },

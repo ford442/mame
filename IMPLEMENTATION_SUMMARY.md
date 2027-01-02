@@ -1,5 +1,8 @@
 # Implementation Summary: Keyboard Reaction Integration
 
+> This describes the original implementation, which has been replaced. See
+> [web/KEYBOARD.md](web/KEYBOARD.md) for how the controls work now.
+
 ## Overview
 Successfully integrated keyboard reaction handling into the MAME web application to enable playing Ghosts n Goblins ROM with keyboard controls.
 

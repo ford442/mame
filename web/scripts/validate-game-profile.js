@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { parseDriverDeclaration } = require('./mame-driver');
+const { isBindableKey, isPort } = require('../src/controls');
 
 const GAMES_DIR = path.resolve(__dirname, '..', 'games');
 const DEFAULT_MAME_ROOT = path.resolve(__dirname, '..', '..');
@@ -132,13 +133,27 @@ function validateGameProfile(profile, profileId, mameRoot = DEFAULT_MAME_ROOT, {
   if (!Array.isArray(profile.ui.controls) || profile.ui.controls.length === 0) {
     throw new Error('ui.controls must contain at least one control');
   }
+  const ports = new Set();
+  const keys = new Set();
   profile.ui.controls.forEach((control, index) => {
     if (!control || typeof control !== 'object') {
       throw new Error(`Invalid ui.controls[${index}]`);
     }
     assertString(control.label, `ui.controls[${index}].label`);
-    assertString(control.mameKey, `ui.controls[${index}].mameKey`);
-    assertString(control.defaultKey, `ui.controls[${index}].defaultKey`);
+    const { port, defaultKey } = control;
+    assertString(port, `ui.controls[${index}].port`);
+    assertString(defaultKey, `ui.controls[${index}].defaultKey`);
+    if (!isPort(port)) {
+      throw new Error(`ui.controls[${index}].port "${port}" is not a supported MAME port type`);
+    }
+    if (!isBindableKey(defaultKey)) {
+      throw new Error(`ui.controls[${index}].defaultKey "${defaultKey}" is not a supported KeyboardEvent.code`);
+    }
+    if (ports.has(port) || keys.has(defaultKey)) {
+      throw new Error(`ui.controls[${index}] repeats the port or key of another control`);
+    }
+    ports.add(port);
+    keys.add(defaultKey);
   });
 }
 
